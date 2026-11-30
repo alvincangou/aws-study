@@ -94,11 +94,12 @@
             width: min(680px, 100%);
         }
 
-        .search-box i {
+        .search-box > i.fa-search {
             position: absolute;
             left: 14px;
             top: 13px;
             color: var(--aws-blue-dark);
+            pointer-events: none;
         }
 
         #global-search {
@@ -117,15 +118,41 @@
             box-shadow: 0 0 0 3px rgba(255, 153, 0, .16);
         }
 
+        /* Supprimer la croix native ajoutée par le navigateur sur input[type=search] */
+        #global-search::-webkit-search-cancel-button,
+        #global-search::-webkit-search-decoration {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
         #clear-search {
             position: absolute;
+            top: 50%;
             right: 8px;
-            top: 6px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
             border: 0;
+            border-radius: 50%;
             background: transparent;
             color: var(--muted);
             cursor: pointer;
-            padding: 7px;
+            transition: background-color .2s, color .2s;
+        }
+
+        #clear-search:hover,
+        #clear-search:focus-visible {
+            background: rgba(255, 153, 0, .14);
+            color: var(--aws-orange);
+            outline: none;
+        }
+
+        #clear-search[hidden] {
+            display: none;
         }
 
         .icon-button,
@@ -1166,7 +1193,7 @@
                     <i class="fas fa-search"></i>
                     <input id="global-search" type="search" aria-label="Recherche globale : service, limite ou scénario"
                         title="Rechercher un service, une limite ou un scénario">
-                    <button id="clear-search" type="button" aria-label="Effacer la recherche"><i
+                    <button id="clear-search" type="button" aria-label="Effacer la recherche" hidden><i
                             class="fas fa-times"></i></button>
                 </div>
                 <button class="icon-button" id="theme-toggle" type="button" aria-label="Basculer le thème"><i
@@ -3350,13 +3377,27 @@
 
             // Debounce input so filtering runs after the user pauses typing,
             // not on every single keystroke (fixes the laggy/slow typing).
+            // The clear button visibility is synced immediately, without debounce.
+            function syncClearButton() {
+                clearButton.hidden = searchInput.value.length === 0;
+            }
+
             let filterTimer = null;
             searchInput.addEventListener('input', function () {
+                syncClearButton();
                 clearTimeout(filterTimer);
                 filterTimer = setTimeout(applyFilters, 150);
             });
+            searchInput.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && searchInput.value) {
+                    searchInput.value = '';
+                    syncClearButton();
+                    applyFilters();
+                }
+            });
             clearButton.addEventListener('click', function () {
                 searchInput.value = '';
+                syncClearButton();
                 searchInput.focus();
                 applyFilters();
             });
@@ -3373,6 +3414,7 @@
                 themeButton.innerHTML = '<i class="fas fa-sun"></i> Thème clair';
             }
 
+            syncClearButton();
             applyFilters();
         }());
     </script>
